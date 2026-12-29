@@ -163,7 +163,7 @@ in
         output = lib.optionalAttrs (remote.enable && remote.headless) {
           "HEADLESS-1" = {
             mode = remote.resolution;
-            scale = "1";
+            scale = "1.5";
           };
         };
       };
