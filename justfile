@@ -203,20 +203,30 @@ clean-results directory=".":
 optimise:
     sudo nix store optimise
 
-# 使用 nix-shell 自动生成 WireGuard 私钥并输出对应的公钥。
-wg-gen-keys:
-    #!/usr/bin/env bash
-    set -Eeuo pipefail
-    sudo mkdir -p /etc/wireguard
-    sudo chmod 700 /etc/wireguard
-    if [[ -f /etc/wireguard/private.key ]]; then
-      echo "提示：/etc/wireguard/private.key 已存在，跳过私钥生成。"
-    else
-      echo "==> 使用 nix-shell 临时生成 WireGuard 私钥..."
-      sudo touch /etc/wireguard/private.key
-      sudo chmod 600 /etc/wireguard/private.key
-      nix-shell -p wireguard-tools --run "wg genkey" | sudo tee /etc/wireguard/private.key > /dev/null
-      echo "==> 私钥已成功保存至 /etc/wireguard/private.key"
-    fi
-    echo "==> WireGuard 公钥 (Public Key)："
-    sudo cat /etc/wireguard/private.key | nix-shell -p wireguard-tools --run "wg pubkey"
+# 查看 EasyTier 服务状态。
+et-status:
+    systemctl status easytier-main.service
+
+# 查看 EasyTier 节点、延迟及丢包率。
+et-peer:
+    easytier-cli peer
+
+# 查看 EasyTier 路由。
+et-route:
+    easytier-cli route
+
+# 查看 EasyTier 本机节点信息。
+et-node:
+    easytier-cli node
+
+# 查看 EasyTier 代理连接及传输协议。
+et-proxy:
+    easytier-cli proxy
+
+# 跟踪 EasyTier 服务日志。
+et-log:
+    sudo journalctl -fu easytier-main.service
+
+# 重启 EasyTier 并重新加载密钥文件。
+et-restart:
+    sudo systemctl restart easytier-main.service

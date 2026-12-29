@@ -194,7 +194,7 @@ Host-specific settings are grouped by responsibility under `hosts/cloudbox`:
 - use `user.nix` for the Git identity, login shell, groups, and SSH keys;
 - use `desktop.nix` to select the desktop and enable desktop programs;
 - use `flatpak.nix` for host-specific Flatpak remotes and applications;
-- use `networking.nix` for WireGuard and remote desktop settings;
+- use `networking.nix` for EasyTier and remote desktop settings;
 - use `packages.nix` for host-specific system and Home Manager packages;
 - keep boot settings and `system.stateVersion` in `default.nix`.
 
@@ -204,9 +204,12 @@ Home Manager entry point that imports the user-level implementations. The
 Linux login name is set once as `my.user.name` and is passed to Home Manager
 automatically. Automated deployments override the placeholder through the
 ignored `hosts/<host>/installer.nix`, so installing a machine no longer
-modifies tracked host configuration. Git author name and email are independent;
-the installer accepts `--git-name` and `--git-email`, falling back to the
-existing global Git configuration when those options are omitted.
+modifies tracked host configuration. Git author name and email are independent.
+The installer uses the global Git configuration as a fallback on first run.
+Subsequent runs preserve the local module, including EasyTier settings.
+Explicit `--user`, `--git-name` and `--git-email` arguments update only the
+requested fields in the generated identity block. If you change its structure,
+edit those fields manually.
 
 The default `pkgs` package set tracks `nixos-unstable`. A stable 26.05 package
 set is available as `stablePkgs`, for example:
@@ -482,6 +485,96 @@ To rotate the token, edit the same file and run
 repository; each target machine needs its own local copy. A missing token file
 causes service startup to fail.
 
+## EasyTier
+
+Before switching a remote machine, verify that you have a working SSH or
+console connection independent of the old tunnel. This switch removes the
+previous tunnel and its UDP 51820 firewall rule. Keep a session open while
+testing with `j test`. Use `j switch` after verifying connectivity.
+
+On `cloudbox`, an empty network configuration installs `easytier-cli` and
+leaves the daemon off. WayVNC listens on `127.0.0.1:5900` with no open VNC
+firewall port. To join a network, add this block alongside `my.user` in
+`hosts/cloudbox/installer.nix` and replace the example values.
+
+```nix
+my.features.easytier = {
+  ipv4 = "10.10.0.2/24";
+  network_name = "my-network";
+  network_secret_file = "/etc/easytier/secret";
+  peers = [
+    "udp://example.com:11010"
+    "tcp://example.com:11010"
+  ];
+};
+```
+
+Choose a unique IPv4 address with its prefix length. Supply at least one peer
+URI and exactly one secret source. A partial configuration fails evaluation
+and lists the missing fields. Set `my.features.easytier.enable = false;` to
+disable the feature while keeping the settings.
+
+### Network secret
+
+Create a root-owned systemd environment file outside the checkout before
+starting the service.
+
+```bash
+sudo install -d -m 0700 /etc/easytier
+sudo touch /etc/easytier/secret
+sudo chown root:root /etc/easytier/secret
+sudo chmod 0600 /etc/easytier/secret
+sudoedit /etc/easytier/secret
+```
+
+Put one line in the file, replacing the example with the shared secret.
+
+```ini
+ET_NETWORK_SECRET='replace-with-your-network-secret'
+```
+
+Systemd reads this file at startup. A missing file or empty variable prevents
+the service from starting. Run `j et-restart` after rotating the secret.
+For inline configuration, replace `network_secret_file` with
+`network_secret = "example";`. **Inline secrets enter the world-readable Nix
+store** because the `path:` flake includes ignored files.
+
+The management API listens on `127.0.0.1:15888`. Local users with access to
+this API can read the running configuration, including the network secret.
+Keep `easytier-cli node config` output private.
+
+### Connectivity and diagnostics
+
+The defaults enable KCP proxying for outgoing TCP connections, accept KCP
+input, prefer low-latency routes and use UDP as the default protocol. Peer
+URIs select their own transport. Enable KCP proxying on the client initiating
+a remote desktop connection as well. To override individual defaults, add
+settings inside the same `my.features.easytier` block.
+
+```nix
+flags.enable_kcp_proxy = false;
+flags.use_smoltcp = true;
+flags.latency_first = true;
+flags.default_protocol = "udp";
+```
+
+TCP and UDP listeners use `listenPort = 11010;`. Set `openFirewall = true;`
+only on machines that should accept incoming connections on that port.
+For access to the previous `10.20.0.0/24` subnet, configure its gateway peer
+to advertise it using [EasyTier subnet proxying](https://easytier.cn/guide/network/point-to-networking.html).
+Verify the route with `j et-route` and `ip route get 10.20.0.1`.
+
+```bash
+j check
+j test
+j et-status
+j et-node
+j et-peer
+j et-route
+j et-proxy
+j et-log
+```
+
 ## Headless Sway and WayVNC
 
 `cloudbox` starts a headless Sway session through greetd. The configured
@@ -490,52 +583,14 @@ Manager starts WayVNC on the session target published by the active desktop
 adapter and restarts it after a failure. Currently only the Sway adapter
 publishes the WayVNC capability.
 
-Unauthenticated WayVNC may only open a firewall port on loopback or on an
-explicit trusted interface. A deliberately unsafe temporary test must opt in:
+When EasyTier is configured, WayVNC waits for the chosen IPv4 address and
+binds to it without the CIDR suffix. The firewall allows TCP 5900 only on
+the virtual interface (`easytier0` by default). WayVNC has no authentication
+of its own. Only join a network whose members you trust with desktop access.
 
-```nix
-my.remoteDesktop.wayvnc = {
-  enable = true;
-  address = "0.0.0.0";
-  port = 5900;
-  openFirewall = true;
-  insecureTestMode = true;
-};
-```
-
-This test mode has no VNC authentication or transport encryption. Do not leave
-port 5900 exposed to the public Internet. For an SSH-only test, bind WayVNC to
-`127.0.0.1`, keep `openFirewall = false`, and forward the port:
+Without EasyTier, use an SSH tunnel and connect the VNC viewer to
+`127.0.0.1:5900`.
 
 ```bash
 ssh -L 5900:127.0.0.1:5900 "$USER"@cloudbox
 ```
-
-The `wg0` configuration generates `/etc/wireguard/private.key` automatically
-before starting the tunnel when the file is missing. Existing keys are preserved.
-To retain the same WireGuard identity after reinstalling, restore the original
-private key to that path with root ownership and mode `0600` before the first
-switch. Otherwise, a new key is generated and the peers must be updated with
-the new public key. Show the public key with:
-
-```bash
-sudo sh -c 'wg pubkey < /etc/wireguard/private.key'
-```
-
-After WireGuard is configured, bind WayVNC to the cloudbox WireGuard address
-and restrict the firewall rule to its interface:
-
-```nix
-my.remoteDesktop.wayvnc = {
-  enable = true;
-  address = "10.10.0.2";
-  port = 5900;
-  openFirewall = true;
-  firewallInterface = "wg0";
-  insecureTestMode = false;
-};
-```
-
-Do not put passwords, private keys, cookies, or tokens in this flake. Flake
-sources and generated configuration can be copied to the world-readable Nix
-store.
