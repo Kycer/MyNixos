@@ -9,7 +9,7 @@
 
       settings = {
         main = {
-          font = "FiraCode Nerd Font Mono:size=20";
+          font = "FiraCode Nerd Font Mono:size=18";
           pad = "0x0 center";
           line-height = 22;
         };
