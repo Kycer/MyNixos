@@ -13,7 +13,12 @@
       network = "easytier";
       port = 13998;
       restartAfterDisconnect = true;
-      settings.input.input_protocol = "wlr";
+      settings = {
+        input.input_protocol = "wlr";
+        # PortalGeneric cannot supply cursor metadata. Show only the pointer in the video.
+        video.cursor_mode = "embedded";
+        cursor.mode = "painted";
+      };
     };
 
     wayvnc = {

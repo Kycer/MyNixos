@@ -712,8 +712,9 @@ The shared defaults live in `nixos/remote-desktop/lamco-rdp-server.nix`. Nix ins
 user service and D-Bus. Desktop capture begins after sign-in. Lamco
 requests idle release for supported session types. It uses AVC420 at 3000 kbps, adaptive
 15–30 FPS and the US keyboard layout. Both audio directions are disabled.
-Cloudbox selects wlroots input and inherits the shared cursor settings.
-Lamco captures the pointer as metadata and sends it separately from the video.
+Cloudbox uses wlroots input. Its PortalGeneric backend cannot capture pointer
+metadata, so `video.cursor_mode = "embedded"` includes the pointer in the video
+and `cursor.mode = "painted"` tells the RDP client to hide its own pointer.
 
 Lamco 1.4.6 keeps the PortalGeneric virtual keyboard across connections.
 Cloudbox enables `my.remoteDesktop.lamco-rdp-server.restartAfterDisconnect`
