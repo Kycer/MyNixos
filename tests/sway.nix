@@ -20,6 +20,8 @@
       && zen.enable
       && builtins.length (builtins.attrNames zen.policies.ExtensionSettings) == 4
       && builtins.attrNames profile.spaces == [ "Daily" "Dev" "Lab" ]
+      && map (space: space.name) profile.sessionStore.spaces == [ "Daily" "Dev" "Lab" ]
+      && lib.hasInfix "zen-init-session" h.home.activation.zen-browser-default.data
       && !profile.spacesForce
       && !(h.xdg.configFile ? "mimeapps.list")
       && lib.hasInfix "xdg-mime default zen-beta.desktop" h.home.activation.zenBrowserDefaults.data

@@ -255,8 +255,9 @@ Each activation uses `xdg-mime` to set Zen as the default for HTTP, HTTPS,
 HTML and XHTML. Other file associations stay in the user's writable
 `~/.config/mimeapps.list`.
 
-On first use, open Zen and quit it completely so it writes its session file.
-Run the following command as the desktop user to apply Daily, Dev and Lab.
+Home Manager creates Daily, Dev and Lab before the first launch of the native
+default profile. If Zen was running during activation, quit it completely
+and rerun activation before opening it again.
 
 ```sh
 sudo systemctl restart "home-manager-$(whoami).service"
