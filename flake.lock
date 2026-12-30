@@ -59,11 +59,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795765121,
-        "narHash": "sha256-1CRIRuuD2L2aSkLVrDPX+RTpK9oh3SPm0IeH9YhD8y0=",
+        "lastModified": 1798614365,
+        "narHash": "sha256-m/YlAx3+DwtkiZpKk1Bctj931+Oy+UHsGbyo+UpVzHc=",
         "owner": "Kycer",
         "repo": "nur-packages",
-        "rev": "2585fd5b3ed73a6adb9612ac25ecdaf452ec9fa0",
+        "rev": "a15b86fddeb695fe5fa3dcfe68e2b2a9fc43ec7c",
         "type": "github"
       },
       "original": {

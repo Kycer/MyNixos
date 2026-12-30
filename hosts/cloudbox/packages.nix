@@ -11,5 +11,6 @@
     nautilus
     yazi
     nurPkgs.sqlmux
+    nurPkgs.winc
   ];
 }

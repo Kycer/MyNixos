@@ -31,9 +31,19 @@ in
   my = {
     features.easytier.enable = lib.mkDefault true;
 
+    remoteDesktop.headless = true;
+
+    remoteDesktop.lamco-rdp-server = {
+      enable = true;
+      autoStart = active;
+      address = if active then "::" else "127.0.0.1";
+      port = 13998;
+      openFirewall = active;
+      firewallInterface = if active then et.interface else null;
+    };
+
     remoteDesktop.wayvnc = {
       enable = true;
-      headless = true;
       address = if active then lib.head (lib.splitString "/" et.ipv4) else "127.0.0.1";
       port = 5994;
       openFirewall = active;

@@ -7,7 +7,7 @@
 
 let
   cfg = config.my.desktop;
-  remote = config.my.remoteDesktop.wayvnc;
+  remote = config.my.remoteDesktop;
   user = config.my.user.name;
 in
 {
@@ -32,7 +32,7 @@ in
             # before Sway's config starts the graphical session targets.
             ${pkgs.systemd}/bin/systemctl --user import-environment \
               XDG_SESSION_TYPE XDG_SESSION_DESKTOP XDG_SESSION_ID || true
-          '' + lib.optionalString (remote.enable && remote.headless) ''
+          '' + lib.optionalString remote.headless ''
             export WLR_BACKENDS=headless
             export WLR_LIBINPUT_NO_DEVICES=1
             export WLR_RENDERER=pixman
@@ -40,7 +40,7 @@ in
         };
       }
 
-      (lib.mkIf remote.enable {
+      (lib.mkIf (remote.wayvnc.enable || (remote.headless && remote.lamco-rdp-server.enable)) {
         services.greetd = {
           enable = true;
           settings = rec {

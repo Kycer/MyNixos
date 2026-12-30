@@ -8,7 +8,7 @@
 
 let
   cfg = osConfig.my.desktop;
-  remote = osConfig.my.remoteDesktop.wayvnc;
+  remote = osConfig.my.remoteDesktop;
   session = config.my.desktop.session;
   modifier = "Mod1";
 
@@ -160,7 +160,7 @@ in
           urgent = color "#ed8796" "#ed8796" "#24273a";
         };
 
-        output = lib.optionalAttrs (remote.enable && remote.headless) {
+        output = lib.optionalAttrs remote.headless {
           "HEADLESS-1" = {
             mode = remote.resolution;
             scale = "1.5";

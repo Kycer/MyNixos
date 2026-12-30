@@ -493,7 +493,7 @@ previous tunnel and its UDP 51820 firewall rule. Keep a session open while
 testing with `j test`. Use `j switch` after verifying connectivity.
 
 On `cloudbox`, an empty network configuration installs `easytier-cli` and
-leaves the daemon off. WayVNC listens on `127.0.0.1:5900` with no open VNC
+leaves the daemon off. WayVNC listens on `127.0.0.1:5994` with no open VNC
 firewall port. To join a network, add this block alongside `my.user` in
 `hosts/cloudbox/installer.nix` and replace the example values.
 
@@ -575,22 +575,53 @@ j et-proxy
 j et-log
 ```
 
+## Lamco RDP on cloudbox
+
+When the EasyTier instance is configured, Lamco starts with the graphical
+session. Connect to the host's EasyTier IPv4 address on TCP port 13998 and
+sign in with the desktop user's system password. Lamco listens on `[::]:13998`.
+The firewall allows this port only on the EasyTier interface. Without EasyTier,
+automatic startup is disabled and the service uses loopback.
+
+Enable Lamco on a host with `my.remoteDesktop.lamco-rdp-server.enable = true;`.
+It defaults to loopback on port 3389 with the firewall closed. For a headless
+Sway session, also set `my.remoteDesktop.headless = true;`. WayVNC can be
+enabled independently. See `hosts/cloudbox/networking.nix` for the EasyTier
+configuration.
+
+Override individual settings with options such as
+`my.remoteDesktop.lamco-rdp-server.settings.video.target_fps`.
+The shared defaults live in `nixos/lamco-rdp-server.nix`. Nix installs
+`/etc/lamco-rdp-server/config.toml` and passes the same file to the systemd
+user service and D-Bus. Desktop capture begins after sign-in. Lamco
+releases the session when idle. It uses AVC420 at 3000 kbps, adaptive
+15–30 FPS and the US keyboard layout. Both audio directions are disabled.
+
+After switching an existing Sway session with EasyTier enabled, run the
+following as the desktop user to apply the settings immediately.
+
+```bash
+systemctl --user daemon-reload
+systemctl --user restart lamco-rdp-server.service
+ss -ltn 'sport = :13998'
+```
+
 ## Headless Sway and WayVNC
 
 `cloudbox` starts a headless Sway session through greetd. The configured
-`my.remoteDesktop.wayvnc.resolution` generates the `HEADLESS-1` output. Home
+`my.remoteDesktop.resolution` generates the `HEADLESS-1` output. Home
 Manager starts WayVNC on the session target published by the active desktop
 adapter and restarts it after a failure. Currently only the Sway adapter
 publishes the WayVNC capability.
 
 When EasyTier is configured, WayVNC waits for the chosen IPv4 address and
-binds to it without the CIDR suffix. The firewall allows TCP 5900 only on
+binds to it without the CIDR suffix. The firewall allows TCP 5994 only on
 the virtual interface (`easytier0` by default). WayVNC has no authentication
 of its own. Only join a network whose members you trust with desktop access.
 
 Without EasyTier, use an SSH tunnel and connect the VNC viewer to
-`127.0.0.1:5900`.
+`127.0.0.1:5994`.
 
 ```bash
-ssh -L 5900:127.0.0.1:5900 "$USER"@cloudbox
+ssh -L 5900:127.0.0.1:5994 "$USER"@cloudbox
 ```

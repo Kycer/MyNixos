@@ -10,6 +10,13 @@ let
   desktopNames = map (lib.removeSuffix ".nix") (builtins.attrNames desktopAdapterFiles);
 in
 {
+  imports = map (
+    name:
+    lib.mkRenamedOptionModule
+      [ "my" "remoteDesktop" "wayvnc" name ]
+      [ "my" "remoteDesktop" name ]
+  ) [ "headless" "resolution" ];
+
   options.my = {
     user = {
       name = mkOption {
@@ -328,14 +335,52 @@ in
       description = "Allow wheel to suspend, reboot, and power off without a password";
     };
 
+    remoteDesktop.headless = mkEnableOption "a headless Sway session for remote desktop access";
+
+    remoteDesktop.resolution = mkOption {
+      type = types.str;
+      default = "1920x1080";
+      description = "Resolution of the headless Sway output";
+    };
+
+    remoteDesktop.lamco-rdp-server = {
+      enable = mkEnableOption "a Lamco RDP remote desktop";
+
+      autoStart = mkOption {
+        type = types.bool;
+        default = true;
+        description = "Start Lamco RDP with the graphical session";
+      };
+
+      address = mkOption {
+        type = types.str;
+        default = "127.0.0.1";
+        description = "Address on which Lamco RDP listens";
+      };
+
+      port = mkOption {
+        type = types.port;
+        default = 3389;
+        description = "TCP port on which Lamco RDP listens";
+      };
+
+      openFirewall = mkEnableOption "opening the Lamco RDP TCP port";
+
+      firewallInterface = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        description = "Limit the Lamco RDP firewall rule to one interface";
+      };
+
+      settings = mkOption {
+        type = (pkgs.formats.toml { }).type;
+        default = { };
+        description = "Host overrides for the shared Lamco RDP settings";
+      };
+    };
+
     remoteDesktop.wayvnc = {
       enable = mkEnableOption "a WayVNC remote desktop";
-
-      headless = mkOption {
-        type = types.bool;
-        default = false;
-        description = "Run Sway in headless virtual display mode (for cloud servers without physical monitors)";
-      };
 
       address = mkOption {
         type = types.str;
@@ -365,12 +410,6 @@ in
         type = types.bool;
         default = false;
         description = "Acknowledge unauthenticated WayVNC exposure during temporary testing";
-      };
-
-      resolution = mkOption {
-        type = types.str;
-        default = "1920x1080";
-        description = "Resolution of the headless Sway output";
       };
     };
 
