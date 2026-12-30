@@ -719,10 +719,12 @@ and `cursor.mode = "painted"` tells the RDP client to hide its own pointer.
 Lamco 1.4.6 keeps the PortalGeneric virtual keyboard across connections.
 Cloudbox enables `my.remoteDesktop.lamco-rdp-server.restartAfterDisconnect`
 to work around lost keyboard input on reconnect. After a signed-in client
-disconnects, the user service waits six seconds for display restoration and
-restarts Lamco if no TCP client is connected. Wait for the restart before
+disconnects, the user service waits half a second for the socket to close and
+restarts Lamco if no TCP client is connected. Lamco restores the display on exit.
+Wait for the restart before
 reconnecting. A fast reconnect can skip the workaround. Sway stays running.
-The helper relies on Lamco's INFO messages for login and disconnect.
+The helper relies on Lamco's INFO messages for login and disconnect. Check
+`journalctl --user -u lamco-reconnect.service -b` for restart decisions.
 Set the option to `false` to disable it.
 
 After switching an existing Sway session with EasyTier enabled, run the
