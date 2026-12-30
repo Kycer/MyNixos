@@ -6,6 +6,7 @@
       enable = true;
       interactiveShellInit = ''
         set -g fish_greeting
+        fish_config prompt choose arrow
       '';
     };
   };
