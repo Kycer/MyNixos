@@ -11,7 +11,7 @@
         main = {
           font = "FiraCode Nerd Font Mono:size=18";
           pad = "0x0 center";
-          line-height = 22;
+          line-height = 20;
         };
 
         url.launch = "xdg-open \${url}";
