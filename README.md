@@ -707,10 +707,19 @@ Override individual settings with options such as
 The shared defaults live in `nixos/remote-desktop/lamco-rdp-server.nix`. Nix installs
 `/etc/lamco-rdp-server/config.toml` and passes the same file to the systemd
 user service and D-Bus. Desktop capture begins after sign-in. Lamco
-releases the session when idle. It uses AVC420 at 3000 kbps, adaptive
+requests idle release for supported session types. It uses AVC420 at 3000 kbps, adaptive
 15–30 FPS and the US keyboard layout. Both audio directions are disabled.
 Cloudbox selects wlroots input and inherits the shared cursor settings.
 Lamco captures the pointer as metadata and sends it separately from the video.
+
+Lamco 1.4.6 keeps the PortalGeneric virtual keyboard across connections.
+Cloudbox enables `my.remoteDesktop.lamco-rdp-server.restartAfterDisconnect`
+to work around lost keyboard input on reconnect. After a signed-in client
+disconnects, the user service waits six seconds for display restoration and
+restarts Lamco if no TCP client is connected. Wait for the restart before
+reconnecting. A fast reconnect can skip the workaround. Sway stays running.
+The helper relies on Lamco's INFO messages for login and disconnect.
+Set the option to `false` to disable it.
 
 After switching an existing Sway session with EasyTier enabled, run the
 following as the desktop user to apply the settings immediately.

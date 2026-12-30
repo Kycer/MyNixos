@@ -12,6 +12,7 @@
       enable = true;
       network = "easytier";
       port = 13998;
+      restartAfterDisconnect = true;
       settings.input.input_protocol = "wlr";
     };
 

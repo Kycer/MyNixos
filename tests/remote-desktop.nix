@@ -54,6 +54,7 @@ in
       && h.wayland.windowManager.sway.config.output.HEADLESS-1.scale == "1.5"
       && h.wayland.windowManager.sway.config.keybindings."Mod1+Shift+s" == "exec mark-shot"
       && rdp.settings.input.input_protocol == "wlr"
+      && c.systemd.user.services.lamco-reconnect.partOf == [ "lamco-rdp-server.service" ]
       && rdp.settings.video.cursor_mode == "metadata"
       && rdp.settings.cursor.mode == "metadata"
       && c.systemd.services.easytier-main.serviceConfig.EnvironmentFile == [ "/etc/easytier/secret" ]

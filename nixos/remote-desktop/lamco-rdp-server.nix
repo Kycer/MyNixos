@@ -14,6 +14,7 @@ in
   imports = [ inputs.nur-packages.nixosModules.lamco-rdp-server ];
 
   options.my.remoteDesktop.lamco-rdp-server = {
+    restartAfterDisconnect = lib.mkEnableOption "restarting Lamco after a signed-in client disconnects to reset virtual input";
     autoStart = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -32,6 +33,23 @@ in
         message = "Lamco RDP requires a Wayland desktop session.";
       }
     ];
+
+    systemd.user.services.lamco-reconnect = lib.mkIf cfg.restartAfterDisconnect {
+      description = "Reset Lamco virtual input after an RDP session";
+      wantedBy = [ "lamco-rdp-server.service" ];
+      after = [ "lamco-rdp-server.service" ];
+      partOf = [ "lamco-rdp-server.service" ];
+      path = [
+        pkgs.systemd
+        pkgs.iproute2
+        pkgs.coreutils
+      ];
+      serviceConfig = {
+        ExecStart = "${pkgs.bash}/bin/bash ${./lamco-reconnect.sh} ${toString cfg.port}";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+    };
 
     services.lamco-rdp-server = {
       enable = true;
