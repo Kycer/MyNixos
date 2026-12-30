@@ -1,10 +1,23 @@
 let
-  theme = red: green: blue: {
+  # Match the Work space in the local Arch Linux Zen profile.
+  theme = {
+    type = "gradient";
+    opacity = 0.5;
+    texture = 0.0;
     colors = [
       {
-        inherit red green blue;
-        type = "explicit-lightness";
-        lightness = 50;
+        red = 0;
+        green = 0;
+        blue = 0;
+        position = {
+          x = 180;
+          y = 180;
+        };
+        algorithm = "floating";
+        type = "explicit-black-white";
+        lightness = 0;
+        custom = false;
+        primary = true;
       }
     ];
   };
@@ -13,16 +26,16 @@ in
   Daily = {
     position = 1000;
     icon = "🏠";
-    theme = theme 137 180 250;
+    inherit theme;
   };
   Dev = {
     position = 2000;
     icon = "💻";
-    theme = theme 166 227 161;
+    inherit theme;
   };
   Lab = {
     position = 3000;
     icon = "🧪";
-    theme = theme 203 166 247;
+    inherit theme;
   };
 }

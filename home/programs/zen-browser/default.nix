@@ -31,7 +31,10 @@ let
   '';
 in
 {
-  imports = [ inputs.zen-browser.homeModules.beta ];
+  imports = [
+    inputs.zen-browser.homeModules.beta
+    ./black-white.nix
+  ];
 
   config = lib.mkIf osConfig.my.programs.zen-browser.enable {
     programs.zen-browser = {
