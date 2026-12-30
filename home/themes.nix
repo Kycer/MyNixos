@@ -1,9 +1,9 @@
-{ osConfig, ... }:
+{ lib, osConfig, ... }:
 
 let
   t = osConfig.my.theme;
 in
-{
+lib.mkIf osConfig.my.desktop.session.enable {
   home.packages = [
     t.gtkTheme.package
     t.iconTheme.package

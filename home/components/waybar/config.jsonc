@@ -105,8 +105,6 @@
 
   "clock": {
     "interval": 1,
-    "timezone": "Asia/Shanghai",
-    "locale": "zh_CN.UTF-8",
     "format": "  {:%Y-%m-%d %H:%M:%S}",
     "format-alt": "  {:%Y年%m月%d日 %A}",
     "tooltip-format": "<big>{:%Y年%m月}</big>\n<tt><small>{calendar}</small></tt>",

@@ -1,4 +1,4 @@
-{ osConfig, ... }:
+{ lib, osConfig, ... }:
 
 let
   shell = osConfig.my.user.shell;
@@ -6,6 +6,8 @@ let
   shellAliases = {
     c = "clear";
     j = "just --global-justfile";
+  }
+  // lib.optionalAttrs osConfig.my.programs.neovim.enable {
     v = "nvim";
     vi = "nvim";
     vim = "nvim";

@@ -2,6 +2,7 @@
 
 {
   config = lib.mkIf osConfig.my.desktop.session.enable {
+    my.desktop.session.commandBindings."Mod+Return" = [ "footclient" ];
     programs.foot = {
       enable = true;
       server.enable = true;

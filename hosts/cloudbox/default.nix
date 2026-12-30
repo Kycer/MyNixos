@@ -25,8 +25,8 @@
   };
 
   my = {
-    features.openssh.enable = true;
-    sudo.passwordlessPowerCommands = true;
+    features.developmentTools.enable = true;
+    sudo.passwordless = true;
   };
 
   # Keep the value from the first installation. It is independent of nixpkgs.

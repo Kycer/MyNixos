@@ -6,6 +6,7 @@
 }:
 
 {
+  options.my.features.fonts.enable = lib.mkEnableOption "the shared font collection";
   config = lib.mkIf config.my.features.fonts.enable {
     fonts = {
       packages = with pkgs; [

@@ -1,5 +1,4 @@
 {
-  config,
   lib,
   osConfig,
   pkgs,
@@ -9,17 +8,18 @@
 let
   desktop = osConfig.my.desktop;
   enabled = desktop.session.enable && desktop.shellStyle == "noctalia";
-  wallpaperDirectory = "${config.home.homeDirectory}/Pictures/wallpaper";
-  wallpaperPath = "${wallpaperDirectory}/74335123_p0.jpg";
-  settings = (builtins.fromTOML (builtins.readFile ./config.toml)) // {
-    wallpaper = {
-      directory = wallpaperDirectory;
-      automation.enabled = true;
-      default.path = wallpaperPath;
-      last.path = wallpaperPath;
-      monitors."eDP-1".path = wallpaperPath;
-    };
-  };
+  wallpaper = osConfig.my.theme.wallpaper;
+  defaults = lib.recursiveUpdate (builtins.fromTOML (builtins.readFile ./config.toml)) (
+    lib.optionalAttrs (wallpaper != null) {
+      wallpaper = {
+        directory = builtins.dirOf wallpaper;
+        automation.enabled = true;
+        default.path = wallpaper;
+        last.path = wallpaper;
+      };
+    }
+  );
+  settings = lib.recursiveUpdate defaults osConfig.my.theme.noctaliaSettings;
   rawConfig = (pkgs.formats.toml { }).generate "noctalia-config.toml" settings;
   validatedConfig = pkgs.runCommand "noctalia-config.toml" { } ''
     ${lib.getExe pkgs.noctalia} config validate ${rawConfig}
@@ -28,11 +28,13 @@ let
 in
 {
   config = lib.mkIf enabled {
-    home.packages = with pkgs; [
-      cliphist
-      pwvucontrol
-      wl-clipboard
-    ];
+    home.packages =
+      with pkgs;
+      [
+        cliphist
+        wl-clipboard
+      ]
+      ++ lib.optional osConfig.my.features.audio.enable pkgs.pwvucontrol;
 
     # Components publish desktop-neutral commands. The selected desktop
     # adapter renders these into its native startup and keybinding syntax.

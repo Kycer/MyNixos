@@ -23,6 +23,8 @@
       mkHost = import ./lib/mk-host.nix { inherit inputs; };
     in
     {
+      checks.x86_64-linux.modules = import ./tests { inherit inputs mkHost; };
+
       nixosConfigurations = nixpkgs.lib.mapAttrs (
         hostName: host:
         mkHost {

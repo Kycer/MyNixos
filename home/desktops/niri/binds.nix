@@ -7,30 +7,22 @@
 let
   commandBindings = config.my.desktop.session.commandBindings;
   renderCommand = command: lib.concatMapStringsSep " " builtins.toJSON command;
-  bindingNames = lib.sort builtins.lessThan (lib.attrNames commandBindings);
-  contributedBindingLines = map (
-    key: "        ${key} { spawn ${renderCommand commandBindings.${key}}; }"
-  ) bindingNames;
+  contributedBindingLines =
+    lib.mapAttrsToList (
+      key: command: "        ${key} { spawn ${renderCommand command}; }"
+    ) commandBindings
+    ++ lib.mapAttrsToList (
+      key: command: "        ${key} allow-when-locked=true { spawn ${renderCommand command}; }"
+    ) config.my.desktop.session.lockedCommandBindings;
 in
 {
   my.niri.fragments."70-binds" = ''
         binds {
             Mod+Shift+Slash { show-hotkey-overlay; }
 
-            Mod+Return { spawn "footclient"; }
-            Mod+Ctrl+Shift+R { spawn "systemctl" "--user" "restart" "fcitx5-daemon.service"; }
-            Mod+Shift+S { spawn "mark-shot"; }
-
-            Mod+E { spawn "footclient" "-e" "yazi"; }
-            Mod+Shift+E { spawn "nautilus"; }
-
             Mod+W { close-window; }
             Mod+Shift+Q { quit; }
 
-            XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05+"; }
-            XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05-"; }
-            XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
-            XF86AudioMicMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
             XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "set" "+5%"; }
             XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
 

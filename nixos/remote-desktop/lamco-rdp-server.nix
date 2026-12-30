@@ -1,6 +1,7 @@
 {
   config,
   inputs,
+  pkgs,
   lib,
   ...
 }:
@@ -8,15 +9,34 @@
 let
   cfg = config.my.remoteDesktop.lamco-rdp-server;
   et = config.my.features.easytier;
-  active = config.services.easytier.instances.main.enable or false;
 in
 {
   imports = [ inputs.nur-packages.nixosModules.lamco-rdp-server ];
 
+  options.my.remoteDesktop.lamco-rdp-server = {
+    autoStart = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Start Lamco with the graphical session when the selected network is configured";
+    };
+    settings = lib.mkOption {
+      type = (pkgs.formats.toml { }).type;
+      default = { };
+      description = "Host overrides for the generated Lamco TOML file";
+    };
+  };
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = config.my.desktop.session.enable;
+        message = "Lamco RDP requires a Wayland desktop session.";
+      }
+    ];
+
     services.lamco-rdp-server = {
       enable = true;
-      inherit (cfg) autoStart port;
+      inherit (cfg) port;
+      autoStart = cfg.autoStart && (cfg.network != "easytier" || et.active);
       listenAddress = cfg.address;
       # The NUR firewall switch opens TCP and UDP on every interface.
       openFirewall = false;
@@ -28,14 +48,14 @@ in
         };
         security.auth_method = "pam";
         video = {
-          cursor_mode = "hidden";
+          cursor_mode = "metadata";
           target_fps = 30;
         };
         audio.enabled = false;
         audio_input.enabled = false;
         clipboard.enabled = true;
         input = {
-          input_protocol = "wlr";
+          input_protocol = "auto";
           keyboard_layout = "us";
         };
         egfx = {
@@ -63,20 +83,6 @@ in
           cursor_update_fps = 60;
         };
       } cfg.settings;
-    };
-
-    assertions = [
-      {
-        assertion = !active || et.listenPort != cfg.port;
-        message = "EasyTier listenPort 不能与 Lamco RDP 端口相同。";
-      }
-    ];
-
-    networking.firewall = lib.mkIf cfg.openFirewall {
-      allowedTCPPorts = lib.optional (cfg.firewallInterface == null) cfg.port;
-      interfaces = lib.optionalAttrs (cfg.firewallInterface != null) {
-        ${cfg.firewallInterface}.allowedTCPPorts = [ cfg.port ];
-      };
     };
   };
 }

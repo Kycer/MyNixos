@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 
 readonly script_name="${0##*/}"
-readonly default_host="${NIXOS_HOST:-cloudbox}"
+readonly default_host="${NIXOS_HOST:-$(uname -n)}"
 readonly default_target="${NIXOS_CONFIG_DIR:-$HOME/.nixos}"
 
 repo_url=""

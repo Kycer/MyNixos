@@ -1,7 +1,7 @@
 set default-list
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-host := env("NIXOS_HOST", "cloudbox")
+host := env("NIXOS_HOST", `uname -n`)
 flake := env("NIXOS_FLAKE", home_directory() / ".nixos")
 
 # 暂存本地改动、拉取远程配置，再恢复本地改动。
@@ -150,8 +150,17 @@ nvim-status:
     @git -C "{{ flake }}" status --short
     @git -C "{{ flake }}/home/programs/nvim/config" status --short --branch
 
-# 检查 Flake 输出能否正常求值。同步仓库请显式运行 pull。
+# 只检查所选主机，不要求本地存在其他主机的硬件配置。
 check:
+    nix eval --raw "path:{{ flake }}#nixosConfigurations.{{ host }}.config.system.build.toplevel.drvPath"
+    @echo
+
+# 用临时硬件配置测试共享模块，不需要主机本地文件。
+check-modules:
+    nix build --no-link "path:{{ flake }}#checks.x86_64-linux.modules"
+
+# 检查全部主机及模块测试，需要所有主机的硬件配置。
+check-all:
     nix flake check "path:{{ flake }}"
 
 # 构建当前主机配置，但不激活。

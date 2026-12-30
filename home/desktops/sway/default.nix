@@ -8,7 +8,6 @@
 
 let
   cfg = osConfig.my.desktop;
-  remote = osConfig.my.remoteDesktop;
   session = config.my.desktop.session;
   modifier = "Mod1";
 
@@ -30,6 +29,9 @@ let
   contributedBindings = lib.mapAttrs' (
     key: command: lib.nameValuePair (toSwayKey key) (toExec command)
   ) session.commandBindings;
+  lockedBindings = lib.mapAttrs' (
+    key: command: lib.nameValuePair "--locked ${toSwayKey key}" (toExec command)
+  ) session.lockedCommandBindings;
   startupNames = lib.sort builtins.lessThan (lib.attrNames session.autostart);
   startup = map (name: { command = lib.escapeShellArgs session.autostart.${name}; }) startupNames;
 
@@ -47,18 +49,9 @@ let
   );
 
   baseBindings = {
-    "${modifier}+Return" = "exec footclient";
-    "${modifier}+Ctrl+Shift+r" = "exec systemctl --user restart fcitx5-daemon.service";
-    "${modifier}+Shift+s" = "exec mark-shot";
-    "${modifier}+e" = "exec footclient -e yazi";
-    "${modifier}+Shift+e" = "exec nautilus";
     "${modifier}+w" = "kill";
     "${modifier}+Shift+q" = "exec swaynag -t warning -m 'Exit Sway?' -B 'Exit' 'swaymsg exit'";
 
-    "--locked XF86AudioRaiseVolume" = "exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05+";
-    "--locked XF86AudioLowerVolume" = "exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 0.05-";
-    "--locked XF86AudioMute" = "exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
-    "--locked XF86AudioMicMute" = "exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle";
     "--locked XF86MonBrightnessUp" = "exec brightnessctl set +5%";
     "--locked XF86MonBrightnessDown" = "exec brightnessctl set 5%-";
 
@@ -133,7 +126,9 @@ in
       config = {
         inherit modifier startup;
         terminal = "footclient";
-        menu = "rofi -show drun";
+        menu = lib.mkIf (session.commandBindings ? "Mod+D") (
+          lib.escapeShellArgs session.commandBindings."Mod+D"
+        );
         fonts = {
           names = [ "JetBrainsMono Nerd Font" ];
           size = 14.0;
@@ -151,7 +146,9 @@ in
         bars = [ ];
         modes = { };
 
-        keybindings = lib.mkForce (baseBindings // workspaceBindings // contributedBindings);
+        keybindings = lib.mkForce (
+          baseBindings // workspaceBindings // contributedBindings // lockedBindings
+        );
 
         colors = {
           focused = color "#c6a0f6" "#c6a0f6" "#24273a";
@@ -160,10 +157,10 @@ in
           urgent = color "#ed8796" "#ed8796" "#24273a";
         };
 
-        output = lib.optionalAttrs remote.headless {
+        output = lib.optionalAttrs cfg.headless {
           "HEADLESS-1" = {
-            mode = remote.resolution;
-            scale = "1.5";
+            mode = cfg.resolution;
+            scale = builtins.toJSON cfg.scale;
           };
         };
       };

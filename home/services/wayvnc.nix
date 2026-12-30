@@ -8,8 +8,7 @@
 
 let
   cfg = osConfig.my.remoteDesktop.wayvnc;
-  usesEasyTier =
-    cfg.firewallInterface != null && cfg.firewallInterface == osConfig.my.features.easytier.interface;
+  usesEasyTier = cfg.network == "easytier" && osConfig.my.features.easytier.active;
 in
 {
   config = lib.mkIf cfg.enable {
@@ -31,7 +30,7 @@ in
         # until EasyTier has assigned the address on the expected interface.
         ExecStartPre = lib.mkIf usesEasyTier [
           (pkgs.writeShellScript "wayvnc-check-address" ''
-            ${pkgs.iproute2}/bin/ip -4 -o address show dev ${lib.escapeShellArg cfg.firewallInterface} |
+            ${pkgs.iproute2}/bin/ip -4 -o address show dev ${lib.escapeShellArg osConfig.my.features.easytier.interface} |
               ${pkgs.gnugrep}/bin/grep -Fq ${lib.escapeShellArg " inet ${cfg.address}/"}
           '')
         ];

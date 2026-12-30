@@ -31,6 +31,14 @@ let
 in
 {
   config = lib.mkIf osConfig.my.programs.fcitx5.enable {
+    my.desktop.session.commandBindings."Mod+Ctrl+Shift+R" =
+      lib.mkIf osConfig.my.desktop.session.enable
+        [
+          "systemctl"
+          "--user"
+          "restart"
+          "fcitx5-daemon.service"
+        ];
     i18n.inputMethod = {
       enable = true;
       type = "fcitx5";

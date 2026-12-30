@@ -1,4 +1,10 @@
-{ config, configRoot, ... }:
+{
+  config,
+  configRoot,
+  lib,
+  osConfig,
+  ...
+}:
 
 {
   xdg.configFile = {
@@ -6,7 +12,7 @@
     "just/justfile".source = config.lib.file.mkOutOfStoreSymlink "${configRoot}/justfile";
   };
 
-  xdg.userDirs = {
+  xdg.userDirs = lib.mkIf osConfig.my.desktop.session.enable {
     enable = true;
     createDirectories = true;
     download = "${config.home.homeDirectory}/Downloads";

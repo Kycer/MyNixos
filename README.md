@@ -14,6 +14,29 @@ configuration. The host name and Linux user name are separate settings.
 - `lib/mk-host.nix`: shared host constructor.
 - `justfile`: global NixOS maintenance recipes.
 
+## Checks and host selection
+
+The installer and Just recipes use the current hostname by default. Set
+`NIXOS_HOST` to select a different host, or pass `--host` to the installer.
+Set `NIXOS_FLAKE` to use a checkout outside `$HOME/.nixos` with Just.
+
+| Command | Scope | Hardware files required |
+| --- | --- | --- |
+| `j check` | Evaluate the selected host's system derivation | Selected host only |
+| `j check-modules` | Test the shared modules with synthetic hosts in `tests/` | None |
+| `j check-all` | Run `nix flake check` for all hosts and module tests | All hosts |
+
+On a new checkout, run these from the repository root.
+
+```bash
+NIXOS_FLAKE="$PWD" just check-modules
+NIXOS_FLAKE="$PWD" NIXOS_HOST=cloudbox just check
+```
+
+The first command checks minimal, Sway, Niri and remote desktop configurations
+on x86_64 Linux. It also checks that invalid configurations fail the expected
+assertions. The second command requires the machine's hardware file.
+
 ## First deployment
 
 ### Machine-local hardware configuration
@@ -198,9 +221,10 @@ Host-specific settings are grouped by responsibility under `hosts/cloudbox`:
 - use `packages.nix` for host-specific system and Home Manager packages;
 - keep boot settings and `system.stateVersion` in `default.nix`.
 
-`nixos/options.nix` declares and validates the reusable `my.*`
-interface. It does not install programs by itself. `home/default.nix` is the
-Home Manager entry point that imports the user-level implementations. The
+Shared modules declare their own `my.*` options. System services live in
+`nixos/services/`, remote access policies in `nixos/remote-desktop/`, and
+application switches in `nixos/programs/`. `home/default.nix` imports the
+Home Manager modules that configure the selected programs. The
 Linux login name is set once as `my.user.name` and is passed to Home Manager
 automatically. Automated deployments override the placeholder through the
 ignored `hosts/<host>/installer.nix`, so installing a machine no longer
@@ -222,7 +246,24 @@ set is available as `stablePkgs`, for example:
 }
 ```
 
-## Desktop adapter boundary
+### Host defaults and sudo
+
+The default host has no desktop, automatic login, remote desktop or
+passwordless sudo. Cloudbox explicitly enables `my.sudo.passwordless` for
+all wheel commands. For hosts that only need passwordless suspend, reboot
+and poweroff, enable `my.sudo.passwordlessPowerCommands` alone.
+
+Hosts can opt into NetworkManager, build tools, audio and fonts through
+`my.features.networkManager.enable`, `my.features.developmentTools.enable`,
+`my.features.audio.enable` and `my.features.fonts.enable`. When a JACK
+application needs PipeWire, launch it with `pw-jack`.
+
+Enable tmux, lazygit, Yazi, Nautilus and Mark Shot individually under
+`my.programs`. Tmux uses the selected login shell. The lazygit popup needs
+both tmux and lazygit. The Neovim aliases follow `my.programs.neovim.enable`.
+GTK and Qt themes and XDG desktop directories require a desktop session.
+
+## Desktop adapters
 
 Desktop names and imports are discovered automatically. Adding a compositor
 does not require editing the option enum, the desktop import lists, shell
@@ -235,9 +276,10 @@ components, or user services. Add only the matching adapters:
 
 Components such as Noctalia and Rofi publish desktop-neutral commands through
 `my.desktop.session`. Foot, Polkit, Waybar, and WayVNC consume the published
-session interface rather than comparing `my.desktop.wm` themselves. The
-matching adapter filenames are the only places that introduce a new desktop
-name.
+session interface. Application modules contribute shortcuts through
+`commandBindings` and audio controls use `lockedCommandBindings`.
+Sway and Niri provide a login command for `my.desktop.autoLogin`.
+Enabling remote access alone leaves automatic login off.
 
 ## Application configuration
 
@@ -293,12 +335,34 @@ my.desktop = {
   shellStyle = "noctalia";
 };
 my.remoteDesktop.wayvnc.enable = false;
+my.desktop.headless = false;
 ```
 
-The current WayVNC implementation is Sway-specific, so it must be disabled
-before selecting Niri.
+When moving from a headless Sway host to Niri, disable WayVNC and
+`my.desktop.headless`. Configure monitors and wallpaper in the host module.
+Omit these options to let the desktop choose its defaults.
 
-Flatpak itself is managed by `nixos/flatpak.nix`, while each host owns
+```nix
+my.desktop.niri.outputs = ''
+  output "eDP-1" {
+      mode "2560x1600@60"
+      scale 1.25
+  }
+  output "DP-1" {
+      mode "1920x1080@60"
+      scale 1.0
+      position x=0 y=0
+  }
+'';
+my.theme.wallpaper = "/home/alice/Pictures/wallpaper/74335123_p0.jpg";
+my.theme.noctaliaSettings.location.address = "ChangSha";
+```
+
+Use `my.theme.noctaliaSettings` to override monitor-specific wallpaper or
+lock screen widgets. Niri inherits the system locale and configured cursor
+size. The input method and editor settings follow their program switches.
+
+Flatpak itself is managed by `nixos/services/flatpak.nix`, while each host owns
 its remote and application lists through `my.flatpak`. Applications are
 installed system-wide only on hosts that enable this option; manually installed
 Flatpak applications are left untouched.
@@ -452,8 +516,9 @@ just -g switch
 
 `cloudbox` provides a dashboard-managed tunnel as the system service
 `cloudflared.service`, which does not start automatically at boot. Start it
-manually when needed. Its configuration lives in
-`hosts/cloudbox/networking.nix`. Systemd loads the tunnel token from
+manually when needed. Set `my.features.cloudflared.enable = true;` to
+use it on another host. The module in `nixos/services/cloudflared.nix`
+accepts `autoStart` and `tokenFile`. Systemd loads the tunnel token from
 `/etc/cloudflared/token` at service startup using `LoadCredential`; the Nix
 configuration contains only the file path, not the token. The token is not
 copied into the Nix store or passed in process arguments.
@@ -575,6 +640,35 @@ j et-proxy
 j et-log
 ```
 
+## Remote desktop network policy
+
+Both services accept a `network` setting. The default `loopback` limits
+access to the local machine. Use `easytier` to expose the configured TCP
+port on the mesh interface. The read-only options `my.features.easytier.active`
+and `address` describe the configured network at evaluation time. They do
+not report live connectivity.
+
+```nix
+my.remoteDesktop = {
+  lamco-rdp-server = {
+    enable = true;
+    network = "easytier";
+    port = 13998;
+  };
+  wayvnc = {
+    enable = true;
+    network = "easytier";
+    port = 5994;
+  };
+};
+```
+
+For explicit addresses or firewall rules, set `network = "custom";` and
+configure `address`, `openFirewall` and `firewallInterface`. A null interface
+opens the port on all interfaces when the firewall rule is enabled.
+WayVNC requires a trusted interface for unauthenticated remote access.
+Overlapping listeners and port conflicts with EasyTier fail evaluation.
+
 ## Lamco RDP on cloudbox
 
 When the EasyTier instance is configured, Lamco starts with the graphical
@@ -585,17 +679,19 @@ automatic startup is disabled and the service uses loopback.
 
 Enable Lamco on a host with `my.remoteDesktop.lamco-rdp-server.enable = true;`.
 It defaults to loopback on port 3389 with the firewall closed. For a headless
-Sway session, also set `my.remoteDesktop.headless = true;`. WayVNC can be
-enabled independently. See `hosts/cloudbox/networking.nix` for the EasyTier
-configuration.
+Sway session, set `my.desktop.headless = true;`. To start it automatically,
+also set `my.desktop.autoLogin = true;`. WayVNC can be enabled independently.
+See `hosts/cloudbox/networking.nix` for the EasyTier configuration.
 
 Override individual settings with options such as
 `my.remoteDesktop.lamco-rdp-server.settings.video.target_fps`.
-The shared defaults live in `nixos/lamco-rdp-server.nix`. Nix installs
+The shared defaults live in `nixos/remote-desktop/lamco-rdp-server.nix`. Nix installs
 `/etc/lamco-rdp-server/config.toml` and passes the same file to the systemd
 user service and D-Bus. Desktop capture begins after sign-in. Lamco
 releases the session when idle. It uses AVC420 at 3000 kbps, adaptive
 15–30 FPS and the US keyboard layout. Both audio directions are disabled.
+Cloudbox selects wlroots input and inherits the shared cursor settings.
+Lamco captures the pointer as metadata and sends it separately from the video.
 
 After switching an existing Sway session with EasyTier enabled, run the
 following as the desktop user to apply the settings immediately.
@@ -609,7 +705,7 @@ ss -ltn 'sport = :13998'
 ## Headless Sway and WayVNC
 
 `cloudbox` starts a headless Sway session through greetd. The configured
-`my.remoteDesktop.resolution` generates the `HEADLESS-1` output. Home
+`my.desktop.resolution` and `my.desktop.scale` control the `HEADLESS-1` output. Home
 Manager starts WayVNC on the session target published by the active desktop
 adapter and restarts it after a failure. Currently only the Sway adapter
 publishes the WayVNC capability.
@@ -620,7 +716,7 @@ the virtual interface (`easytier0` by default). WayVNC has no authentication
 of its own. Only join a network whose members you trust with desktop access.
 
 Without EasyTier, use an SSH tunnel and connect the VNC viewer to
-`127.0.0.1:5994`.
+`127.0.0.1:5900` on the client.
 
 ```bash
 ssh -L 5900:127.0.0.1:5994 "$USER"@cloudbox
