@@ -57,8 +57,8 @@ in
       && c.systemd.user.services.lamco-reconnect.partOf == [ "lamco-rdp-server.service" ]
       && lib.hasSuffix "-sway-outputs" (toString c.my.desktop.session.outputModeAdapter)
       && lib.hasInfix "lamco-resolution" c.systemd.user.services.lamco-reconnect.serviceConfig.ExecStart
-      && rdp.settings.video.cursor_mode == "embedded"
-      && rdp.settings.cursor.mode == "painted"
+      && rdp.settings.video.cursor_mode == "hidden"
+      && rdp.settings.cursor.mode == "metadata"
       && !rdp.settings.cursor.auto_mode
       && c.systemd.services.easytier-main.serviceConfig.EnvironmentFile == [ "/etc/easytier/secret" ]
       && c.services.easytier.instances.main.settings.network_secret == null

@@ -16,9 +16,12 @@
       rememberResolution = true;
       settings = {
         input.input_protocol = "wlr";
-        # PortalGeneric cannot supply cursor metadata. Show only the pointer in the video.
-        video.cursor_mode = "embedded";
-        cursor.mode = "painted";
+        # Leave the pointer out of the video and let the client draw its own.
+        video.cursor_mode = "hidden";
+        cursor = {
+          mode = "metadata";
+          auto_mode = false;
+        };
       };
     };
 
