@@ -211,7 +211,7 @@ Explicit `--user`, `--git-name` and `--git-email` arguments update only the
 requested fields in the generated identity block. If you change its structure,
 edit those fields manually.
 
-The default `pkgs` package set tracks `nixos-unstable`. A stable 26.05 package
+The default `pkgs` package set tracks `nixos-unstable`. A stable 26.11 package
 set is available as `stablePkgs`, for example:
 
 ```nix
