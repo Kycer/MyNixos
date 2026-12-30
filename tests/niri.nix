@@ -12,6 +12,8 @@
       my.programs.nautilus.enable = true;
       my.remoteDesktop.lamco-rdp-server = {
         enable = true;
+        restartAfterDisconnect = true;
+        rememberResolution = true;
         network = "custom";
         address = "192.0.2.1";
         openFirewall = true;
@@ -29,6 +31,8 @@
       && !(lib.hasInfix "fcitx" fragments."10-session")
       && !(lib.hasInfix "nvim" fragments."10-session")
       && c.services.lamco-rdp-server.settings.input.input_protocol == "auto"
+      && lib.hasSuffix "-niri-outputs" (toString c.my.desktop.session.outputModeAdapter)
+      && lib.hasInfix "lamco-resolution" c.systemd.user.services.lamco-reconnect.serviceConfig.ExecStart
       && c.networking.firewall.interfaces.lan0.allowedTCPPorts == [ 3389 ]
     )
   )

@@ -13,6 +13,7 @@
       network = "easytier";
       port = 13998;
       restartAfterDisconnect = true;
+      rememberResolution = true;
       settings = {
         input.input_protocol = "wlr";
         # PortalGeneric cannot supply cursor metadata. Show only the pointer in the video.

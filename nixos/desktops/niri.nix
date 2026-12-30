@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   options.my.desktop.niri.outputs = lib.mkOption {
@@ -11,6 +11,10 @@
       enable = true;
       loginCommand = "${config.programs.niri.package}/bin/niri-session";
       systemdTarget = "graphical-session.target";
+      outputModeAdapter = pkgs.writeShellScript "niri-outputs" ''
+        export PATH=${lib.makeBinPath [ config.programs.niri.package pkgs.jq ]}:$PATH
+        ${builtins.readFile ./niri-outputs.sh}
+      '';
     };
 
     programs.niri = {

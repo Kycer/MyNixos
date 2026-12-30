@@ -9,12 +9,20 @@
 let
   cfg = config.my.remoteDesktop.lamco-rdp-server;
   et = config.my.features.easytier;
+  desktop = config.my.desktop;
+  adapter = desktop.session.outputModeAdapter;
+  remember = cfg.rememberResolution && cfg.restartAfterDisconnect && adapter != null;
+  resolution = pkgs.writeShellScript "lamco-resolution" ''
+    export PATH=${pkgs.coreutils}/bin:$PATH
+    exec timeout 2s ${pkgs.bash}/bin/bash ${./lamco-resolution.sh} ${adapter} ${desktop.wm} "$1"
+  '';
 in
 {
   imports = [ inputs.nur-packages.nixosModules.lamco-rdp-server ];
 
   options.my.remoteDesktop.lamco-rdp-server = {
-    restartAfterDisconnect = lib.mkEnableOption "restarting Lamco after a signed-in client disconnects to reset virtual input";
+    rememberResolution = lib.mkEnableOption "saving output sizes on disconnect and restoring them before Lamco starts (requires restartAfterDisconnect and a supported desktop)";
+    restartAfterDisconnect = lib.mkEnableOption "restarting Lamco after the last RDP TCP connection closes to reset virtual input";
     autoStart = lib.mkOption {
       type = lib.types.bool;
       default = true;
@@ -34,6 +42,10 @@ in
       }
     ];
 
+    systemd.user.services.lamco-rdp-server.serviceConfig.ExecStartPre = lib.mkIf remember [
+      "-${resolution} restore"
+    ];
+
     systemd.user.services.lamco-reconnect = lib.mkIf cfg.restartAfterDisconnect {
       description = "Reset Lamco virtual input after an RDP session";
       wantedBy = [ "lamco-rdp-server.service" ];
@@ -45,7 +57,9 @@ in
         pkgs.coreutils
       ];
       serviceConfig = {
-        ExecStart = "${pkgs.bash}/bin/bash ${./lamco-reconnect.sh} ${toString cfg.port}";
+        ExecStart =
+          "${pkgs.bash}/bin/bash ${./lamco-reconnect.sh} ${toString cfg.port}"
+          + lib.optionalString remember " ${resolution}";
         Restart = "on-failure";
         RestartSec = 2;
       };

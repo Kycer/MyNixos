@@ -2,36 +2,68 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Replay only the lifecycle messages, without touching the real user service.
-systemctl() {
-  case "$*" in
-    *show*) echo "${invocation_after_wait:-test-invocation}" ;;
-    *) echo "$*" ;;
+# Each ss call consumes one socket snapshot. No real service is restarted.
+ss() {
+  [[ $* == *"state established sport = :13998" ]] || return 1
+  local snapshot
+  read -r snapshot || return 1
+  case "$snapshot" in
+    up) echo connected ;;
+    idle) ;;
+    error) return 1 ;;
   esac
 }
-journalctl() { cat; }
-ss() {
-  [[ $* == *":13998"* ]] || return 1
-  echo "$connections"
+systemctl() {
+  echo "$*"
+  if [[ $fail_once == yes ]]; then
+    fail_once=no
+    return 1
+  fi
 }
 sleep() {
-  [[ $1 == 0.5 ]] || return 1
-  invocation_after_wait=${next_invocation:-test-invocation}
+  echo "wait $1"
+  if (( --steps == 0 )); then exit 0; fi
 }
-export -f systemctl journalctl ss sleep
+save_modes() {
+  echo "$1"
+  return 1
+}
+export -f systemctl ss sleep save_modes
 check() {
-  local actual
-  actual=$(printf '%s\n' "${@:3}" | connections="$1" bash nixos/remote-desktop/lamco-reconnect.sh 13998)
-  [[ $actual == "$2" ]] || { echo "Unexpected action: $actual" >&2; exit 1; }
+  local expected=$1 actual
+  shift
+  actual=$(printf '%s\n' "$@" | steps=$# fail_once=${fail_once:-no} bash nixos/remote-desktop/lamco-reconnect.sh 13998 "${helper:-}")
+  [[ $actual == "$expected" ]] || { echo "Unexpected sequence: $actual" >&2; exit 1; }
 }
-login="INFO lamco_rdp_server::login: Login accepted: showing the desktop"
-disconnect="INFO lamco_rdp_server::server: Client disconnected - performing cleanup"
+poll="wait 1"
+grace="wait 2"
 restart="--user --no-block try-restart lamco-rdp-server.service"
-check "" "$restart" "$login" "$disconnect"
-check "" "$restart" "$login" "INFO lamco_rdp_server::server: Clientdisconnected - performing cleanup"
-check "" "$restart" "$login" "$disconnect" "$disconnect"
-check "" "" "$login" "INFO lamco_rdp_server::server::display_handler: Client disconnect signaled to pipeline"
-check "" "" "$disconnect"
-check "active" "" "$login" "$disconnect"
-check "" "" "$login" "WARN keyboard: NoKeymap"
-next_invocation=changed check "" "" "$login" "$disconnect"
+check "$poll
+$poll" idle idle
+check "$poll
+$grace
+$restart
+$poll
+$poll" up idle idle idle
+check "$poll
+$grace
+$poll" up idle up
+check "$poll
+$poll
+$poll" up error up
+check "$poll
+$grace
+$poll" up idle error
+fail_once=yes check "$poll
+$grace
+$restart
+$poll
+$grace
+$restart
+$poll" up idle idle idle idle
+# A failed snapshot must not prevent the keyboard workaround.
+helper=save_modes check "$poll
+save
+$grace
+$restart
+$poll" up idle idle

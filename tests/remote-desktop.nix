@@ -55,6 +55,8 @@ in
       && h.wayland.windowManager.sway.config.keybindings."Mod1+Shift+s" == "exec mark-shot"
       && rdp.settings.input.input_protocol == "wlr"
       && c.systemd.user.services.lamco-reconnect.partOf == [ "lamco-rdp-server.service" ]
+      && lib.hasSuffix "-sway-outputs" (toString c.my.desktop.session.outputModeAdapter)
+      && lib.hasInfix "lamco-resolution" c.systemd.user.services.lamco-reconnect.serviceConfig.ExecStart
       && rdp.settings.video.cursor_mode == "embedded"
       && rdp.settings.cursor.mode == "painted"
       && !rdp.settings.cursor.auto_mode

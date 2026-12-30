@@ -93,6 +93,12 @@ in
     # Desktop adapters publish their runtime properties here. Callers use
     # this interface instead of branching on the adapter name.
     session = {
+      outputModeAdapter = mkOption {
+        type = types.nullOr types.package;
+        default = null;
+        internal = true;
+        description = "Executable supporting list and set OUTPUT WIDTHxHEIGHT for active displays";
+      };
       loginCommand = mkOption {
         type = types.nullOr types.str;
         default = null;

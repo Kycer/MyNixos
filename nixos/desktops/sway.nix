@@ -13,6 +13,10 @@ in
     my.desktop.session = {
       enable = true;
       systemdTarget = "sway-session.target";
+      outputModeAdapter = pkgs.writeShellScript "sway-outputs" ''
+        export PATH=${lib.makeBinPath [ pkgs.sway-unwrapped pkgs.jq ]}:$PATH
+        ${builtins.readFile ./sway-outputs.sh}
+      '';
       capabilities = [
         "wayvnc"
         "headless"
