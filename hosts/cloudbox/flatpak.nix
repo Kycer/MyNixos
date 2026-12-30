@@ -15,7 +15,6 @@
 
     packages = {
       flathub = [
-        "app.zen_browser.zen"
         "com.github.tchx84.Flatseal"
         # "com.tencent.WeChat"
         # "com.tencent.wemeet"

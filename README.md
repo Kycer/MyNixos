@@ -242,9 +242,28 @@ set is available as `stablePkgs`, for example:
 { stablePkgs, ... }:
 
 {
-  my.programs.firefox.package = stablePkgs.firefox;
+  my.programs.neovim.package = stablePkgs.neovim;
 }
 ```
+
+### Zen Browser on Cloudbox
+
+Cloudbox enables native Zen with `my.programs.zen-browser.enable`. It uses a
+separate profile from Flatpak. Home Manager installs Vimium C, KISS Translator,
+Dark Reader and AdGuard via browser policy and leaves their settings alone.
+
+On first use, open Zen and quit it completely so it writes its session file.
+Run the following command as the desktop user to apply Daily, Dev and Lab.
+
+```sh
+sudo systemctl restart "home-manager-$(whoami).service"
+```
+
+Close Zen before switching configurations that change Spaces. Home Manager
+preserves other spaces, including any initial space created by Zen.
+Removing Zen from the Flatpak list leaves existing installations and data
+intact. After verifying the native browser, you can remove the old system
+installation with `flatpak uninstall --system app.zen_browser.zen`.
 
 ### Host defaults and sudo
 

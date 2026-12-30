@@ -45,7 +45,7 @@ in
 
       fcitx5 = {
         addons = [
-          # Needed by GTK/XWayland applications such as Firefox. Native
+          # Needed by GTK/XWayland applications. Native
           # Wayland applications still use the Wayland text-input protocol.
           pkgs.fcitx5-gtk
           pkgs.qt6Packages.fcitx5-chinese-addons

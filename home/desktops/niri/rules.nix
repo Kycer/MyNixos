@@ -36,8 +36,8 @@ _:
     }
 
     window-rule {
-        match app-id="firefox"
         match app-id="zen-browser"
+        match app-id="zen-beta"
         match app-id="brave-browser"
         match app-id="google-chrome"
         match app-id="code"

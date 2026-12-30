@@ -25,7 +25,7 @@
       yazi.enable = true;
       nautilus.enable = true;
       fcitx5.enable = true;
-      firefox.enable = true;
+      zen-browser.enable = true;
       git.enable = true;
       neovim.enable = true;
       networkTools.enable = true;

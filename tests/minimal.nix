@@ -9,6 +9,7 @@
     && c.security.sudo.wheelNeedsPassword
     && !(lib.hasInfix "NOPASSWD" c.security.sudo.configFile)
     && !h.programs.tmux.enable
+    && !h.programs.zen-browser.enable
     && !(h.programs.zsh.shellAliases ? vim)
     && !h.gtk.enable
     && !h.qt.enable

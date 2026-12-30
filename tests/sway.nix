@@ -7,13 +7,21 @@
         shellStyle = "custom";
       };
       my.remoteDesktop.wayvnc.enable = true;
+      my.programs.zen-browser.enable = true;
     }
     (
       c: h:
       let
         keys = h.wayland.windowManager.sway.config.keybindings;
+        zen = h.programs.zen-browser;
+        profile = zen.profiles.default;
       in
       h.services.wayvnc.enable
+      && zen.enable
+      && builtins.length (builtins.attrNames zen.policies.ExtensionSettings) == 4
+      && builtins.attrNames profile.spaces == [ "Daily" "Dev" "Lab" ]
+      && !profile.spacesForce
+      && h.xdg.mimeApps.defaultApplications."x-scheme-handler/https" == [ "zen-beta.desktop" ]
       && !c.services.greetd.enable
       && h.services.wayvnc.settings.address == "127.0.0.1"
       && keys."Mod1+Return" == "exec footclient"

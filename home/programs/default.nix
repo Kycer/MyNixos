@@ -3,7 +3,6 @@
     ./audio.nix
     ./direnv.nix
     ./fcitx5.nix
-    ./firefox
     ./foot
     ./git.nix
     ./mark-shot.nix
@@ -12,5 +11,6 @@
     ./shell
     ./tmux.nix
     ./yazi.nix
+    ./zen-browser
   ];
 }

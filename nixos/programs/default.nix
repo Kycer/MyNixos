@@ -14,17 +14,8 @@ in
     mark-shot.enable = mkEnableOption "Mark Shot screenshots";
     nautilus.enable = mkEnableOption "Nautilus";
     yazi.enable = mkEnableOption "Yazi";
+    zen-browser.enable = mkEnableOption "Zen Browser";
     fcitx5.enable = mkEnableOption "Fcitx5 user configuration";
-
-    firefox = {
-      enable = mkEnableOption "Firefox user configuration";
-      package = mkOption {
-        type = types.package;
-        default = pkgs.firefox;
-        defaultText = lib.literalExpression "pkgs.firefox";
-        description = "Firefox package installed by Home Manager";
-      };
-    };
 
     git.enable = mkEnableOption "Git user configuration";
 
