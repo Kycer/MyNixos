@@ -1,7 +1,9 @@
 {
+  config,
   inputs,
   lib,
   osConfig,
+  pkgs,
   ...
 }:
 
@@ -15,16 +17,12 @@
       profiles = import ./profiles.nix;
     };
 
-    # Limit the default associations to web content. Keep mail and text handlers.
+    # Keep mimeapps.list writable so other applications can manage their associations.
     home.sessionVariables.BROWSER = "zen-beta";
-    xdg.mimeApps = {
-      enable = true;
-      defaultApplications = lib.genAttrs [
-        "text/html"
-        "application/xhtml+xml"
-        "x-scheme-handler/http"
-        "x-scheme-handler/https"
-      ] (_: [ "zen-beta.desktop" ]);
-    };
+    home.activation.zenBrowserDefaults = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      run env XDG_CONFIG_HOME=${lib.escapeShellArg config.xdg.configHome} \
+        ${pkgs.xdg-utils}/bin/xdg-mime default zen-beta.desktop \
+        text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https
+    '';
   };
 }

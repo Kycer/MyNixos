@@ -251,6 +251,9 @@ set is available as `stablePkgs`, for example:
 Cloudbox enables native Zen with `my.programs.zen-browser.enable`. It uses a
 separate profile from Flatpak. Home Manager installs Vimium C, KISS Translator,
 Dark Reader and AdGuard via browser policy and leaves their settings alone.
+Each activation uses `xdg-mime` to set Zen as the default for HTTP, HTTPS,
+HTML and XHTML. Other file associations stay in the user's writable
+`~/.config/mimeapps.list`.
 
 On first use, open Zen and quit it completely so it writes its session file.
 Run the following command as the desktop user to apply Daily, Dev and Lab.

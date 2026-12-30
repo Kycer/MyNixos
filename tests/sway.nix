@@ -21,7 +21,9 @@
       && builtins.length (builtins.attrNames zen.policies.ExtensionSettings) == 4
       && builtins.attrNames profile.spaces == [ "Daily" "Dev" "Lab" ]
       && !profile.spacesForce
-      && h.xdg.mimeApps.defaultApplications."x-scheme-handler/https" == [ "zen-beta.desktop" ]
+      && !(h.xdg.configFile ? "mimeapps.list")
+      && lib.hasInfix "xdg-mime default zen-beta.desktop" h.home.activation.zenBrowserDefaults.data
+      && lib.hasInfix "x-scheme-handler/https" h.home.activation.zenBrowserDefaults.data
       && !c.services.greetd.enable
       && h.services.wayvnc.settings.address == "127.0.0.1"
       && keys."Mod1+Return" == "exec footclient"
